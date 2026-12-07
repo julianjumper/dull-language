@@ -307,14 +307,13 @@ def figure_enodes(rows):
             ax.plot(*zip(done[-1], stopped[0]), color=colour, linewidth=1.0, linestyle="--")
             ax.plot(*zip(*stopped), linestyle="none", marker=marker, markersize=7, markerfacecolor="white",
                     color=colour)
-    ax.plot([], [], linestyle="none", marker="o", markersize=6, markerfacecolor="white", color="#555555",
+    ax.plot([], [], linestyle="none", marker="o", markersize=6, markerfacecolor="white", color="black",
             label="no result (size at the stop)")
     ax.set_yscale("log")
     ax.set_xticks(range(1, 5))
     ax.set_xlabel("tiled dimensions d")
     ax.set_ylabel("e-nodes")
-    ax.grid(axis="y", color="#e0e0e0", linewidth=0.5)
-    ax.legend(frameon=False, fontsize=8, loc="center right")
+    ax.legend(fontsize=7)
     fig.tight_layout()
     save_figure(fig, "tiling_enodes_dimension")
 

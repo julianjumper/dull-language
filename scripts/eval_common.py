@@ -127,20 +127,23 @@ def write_csv(rows, path, columns):
             writer.writerow([row.get(c, "") for c in columns])
 
 
-# same colour and marker per system in every figure
+# same colour and marker per system in every figure, matplotlib default colours
 SYSTEM_STYLE = {
-    "egg": ("#257de0", "o"),
-    "egg-rise explicit": ("#257de0", "o"),
-    "egg-rise extraction": ("#00b894", "D"),
-    "dull flat": ("#f47230", "^"),
-    "dull explicit": ("#f47230", "^"),
-    "dull rec-demorgan": ("#6a4ce2", "v"),
-    "dull extraction": ("#6a4ce2", "v"),
-    "dull recursive": ("#ec4647", "s"),
-    "dull strategy": ("#ec4647", "s"),
-    "dull": ("#ec4647", "s"),
-    "elevate": ("#008a17", "X"),
+    "egg": ("C0", "o"),
+    "egg-rise explicit": ("C0", "o"),
+    "egg-rise extraction": ("C4", "v"),
+    "dull flat": ("C1", "s"),
+    "dull explicit": ("C1", "s"),
+    "dull rec-demorgan": ("C2", "^"),
+    "dull extraction": ("C2", "^"),
+    "dull recursive": ("C3", "D"),
+    "dull strategy": ("C3", "D"),
+    "dull": ("C3", "D"),
+    "elevate": ("C5", "<"),
 }
+
+# marker for the first cnf in the traces
+FIRST_CNF = {"marker": "x", "markersize": 7, "markeredgewidth": 1.3, "color": "black"}
 
 
 # names used in the thesis
@@ -155,12 +158,11 @@ def display_name(system):
 
 
 def node_limit_line(ax, limit):
-    """Dotted line at the node limit"""
+    """Dashed line at the node limit"""
     import matplotlib.transforms as transforms
-    ax.axhline(limit, color="#d62728", linestyle=":", linewidth=1.3, zorder=1)
+    ax.axhline(limit, color="black", linestyle="--", linewidth=0.8, zorder=1)
     blend = transforms.blended_transform_factory(ax.transAxes, ax.transData)
-    ax.text(0.99, limit, "node limit", transform=blend, ha="right", va="bottom", fontsize=7,
-            color="#d62728")
+    ax.text(0.99, limit, "node limit", transform=blend, ha="right", va="bottom", fontsize=7)
 
 
 def plain_numbers(axis, decimals=0):

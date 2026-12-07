@@ -120,7 +120,6 @@ def scaling_plot(ax, rows, value, ylabel, systems):
     plain_numbers(ax.yaxis, None if ylabel.startswith("time") else 0)
     ax.set_ylabel(ylabel)
     ax.set_xticks(sorted({r["size"] for r in rows}))
-    ax.grid(axis="y", color="#e0e0e0", linewidth=0.5)
 
 
 def figure_compose(plt, rows):
@@ -130,8 +129,7 @@ def figure_compose(plt, rows):
         fig, ax = plt.subplots(figsize=(4.2, 2.6))
         scaling_plot(ax, compose, value, ylabel, SYSTEM_ORDER)
         ax.set_xlabel("n (compose(n))")
-        # legend above the axes
-        ax.legend(frameon=False, ncol=3, fontsize=7, loc="lower center", bbox_to_anchor=(0.5, 1.0))
+        ax.legend(fontsize=7)
         fig.tight_layout()
         save(fig, f"beta_compose_{suffix}")
 
@@ -141,7 +139,7 @@ def figure_calls(plt, rows):
     fig, ax = plt.subplots(figsize=(4.0, 2.6))
     scaling_plot(ax, compose, lambda r: r.get("fn_calls"), "interpreter calls", DULL_ORDER)
     ax.set_xlabel("n (compose(n))")
-    ax.legend(frameon=False, fontsize=8)
+    ax.legend(fontsize=7)
     fig.tight_layout()
     save(fig, "beta_compose_calls")
 

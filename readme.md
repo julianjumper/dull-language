@@ -19,6 +19,8 @@ benches/cases/
 benches/elevate/
 ├── shine/               Elevate (git submodule)
 └── tilingEvaluation.scala   Elevate side of the loop tiling case study
+benches/egg-rise/
+└── egg-rise.patch       compile fix and added inputs for egg-rise
 
 results/                 output of the evaluation scripts (not tracked)
 thesis_results/          conserved copy of the figures and tables used in the thesis
@@ -62,7 +64,7 @@ Directories named `random/` hold legacy files from experiments that are not part
   ```bash
   .venv/bin/pip install matplotlib numpy
   ```
-- beta reduction: egg-rise checked out next to this repository at `../egg-rise` (or change the path in the scripts)
+- beta reduction: a clean clone of [egg-rise](https://github.com/Bastacyclop/egg-rise) at commit `ff30122` next to this repository at `../egg-rise` (or change the path in the scripts).
 - loop tiling: sbt and Java 17 for Elevate. The scripts use `$JAVA_HOME_17` as the Java home.
 
 Clone with the submodule so that Elevate is available:

@@ -1,0 +1,89 @@
+diff --git a/src/main.rs b/src/main.rs
+index 029cd6e..dcde03a 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -346,6 +346,48 @@ fn main() {
+     };
+     
+     match name {
++        // inputs added for the dull-lang evaluation, rules are unchanged
++        "beta_reduction_identity" =>
++            bench("(app (lam x (var x)) a)".into(), "a".into(), &[], false),
++        "beta_reduction_duplicate_arg" =>
++            bench("(app (lam x (app (var x) (var x))) a)".into(), "(app a a)".into(), &[], false),
++        "beta_reduction_church_two_identity" =>
++            bench(
++                "(app (app (lam y (lam x (app (var y) (app (var y) (var x))))) (lam y (var y))) z)".into(),
++                "z".into(),
++                &[], false
++            ),
++        "beta_reduction_skk_combinator" =>
++            bench(
++                "(app (app (app (lam x (lam y (lam z (app (app (var x) (var z)) (app (var y) (var z)))))) (lam x (lam y (var x)))) (lam x (lam y (var x)))) z)".into(),
++                "z".into(),
++                &[], false
++            ),
++        // extraction based substitution only substitutes into the extracted body
++        "extraction-incomplete" =>
++            bench(
++                "(app (lam f (app (var f) y)) (lam x (app (app p (app (lam z (var z)) (var x))) (var x))))".into(),
++                "(app (app p (app (lam z (var z)) y)) y)".into(),
++                &[], false
++            ),
++        "extraction-incomplete-w1b" =>
++            bench(
++                "(app (lam f (app (var f) y)) (lam x (app (app p (app (lam z (var z)) (var x))) (var x))))".into(),
++                "(app (app p (app (lam z (var z)) (app (lam z (var z)) y))) y)".into(),
++                &[], false
++            ),
++        "extraction-incomplete-w2" =>
++            bench(
++                "(app (lam f (app (var f) y)) (lam x (app q (app (lam z (app (app p (var z)) (var z))) (var x)))))".into(),
++                "(app q (app (lam z (app (app p (var z)) (var z))) y))".into(),
++                &[], false
++            ),
++        "extraction-incomplete-w3" =>
++            bench(
++                "(app (lam f (app (var f) y)) (lam x (app q (app (lam z (app (app p (var z)) (var z))) (app r (var x))))))".into(),
++                "(app q (app (lam z (app (app p (var z)) (var z))) (app r y)))".into(),
++                &[], false
++            ),
+         "simple-eta-reduction" =>
+             bench(
+                 "(app (lam x (app map (var x))) f)".into(),
+@@ -393,6 +435,22 @@ fn main() {
+                                                     (var x)) 1)) 1)) 1)) 1)) 1)) 1)) 1))".into(),
+                 &[], false
+             ),
++        // lambda-compose with n compositions, added for the dull-lang evaluation
++        s if s.starts_with("lambda-compose-") => {
++            let n: usize = s["lambda-compose-".len()..].parse().expect("lambda-compose-<n>");
++            let mut inner = "(var add1)".to_string();
++            for _ in 1..n {
++                inner = format!("(app (app (var compose) (var add1)) {})", inner);
++            }
++            let start = format!(
++                "(app (lam compose (app (lam add1 {}) (lam y (app (app add (var y)) 1)))) (lam f (lam g (lam x (app (var f) (app (var g) (var x)))))))",
++                inner);
++            let mut goal = "(var x)".to_string();
++            for _ in 0..n {
++                goal = format!("(app (app add {}) 1)", goal);
++            }
++            bench(start, format!("(lam x {})", goal), &[], false)
++        }
+         "map-fusion" => 
+             bench(fissioned, half_fused, fission_fusion_rules, true),
+         "map-fission" =>
+diff --git a/src/rules.rs b/src/rules.rs
+index 2ece9b4..4d5d2e4 100644
+--- a/src/rules.rs
++++ b/src/rules.rs
+@@ -176,7 +176,7 @@ impl Applier<Rise, RiseAnalysis> for BetaExtractApplier {
+         };
+         let result = substitute_expr(v_sym, ex_e, ex_body);
+         let id = egraph.add_expr(&result);
+-        egraph.union(eclass, id)
++        egraph.union(eclass, id);
+         vec![id]
+     }
+ }

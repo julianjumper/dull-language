@@ -1,7 +1,7 @@
 # figures and tables of the cnf case study, called by eval_cnf.py plot
 
 from cnf_logic import HAND
-from eval_common import (LIMITS, RESULTS, SYSTEM_STYLE, display_name, node_limit_line, plain_numbers,
+from eval_common import (FIRST_CNF, LIMITS, RESULTS, SYSTEM_STYLE, display_name, node_limit_line, plain_numbers,
                          plot_style, save_figure, summarise, write_csv)
 
 SYSTEM_ORDER = ["egg", "dull flat", "dull rec-demorgan", "dull strategy"]
@@ -61,7 +61,7 @@ def limit_legend(ax, kinds, suffix=""):
         if kind in kinds:
             label = "crash" if kind == "crash" else f"stopped at {kind}{suffix}"
             ax.plot([], [], linestyle="none", markersize=6, label=label,
-                    **limit_style(kind, "#444444", "o"))
+                    **limit_style(kind, "black", "o"))
 
 
 def limit_line(ax, kinds, field="enodes"):
@@ -111,7 +111,6 @@ def scaling_plot(ax, rows, field, ylabel, at_first_cnf=False):
     ax.set_ylabel(ylabel)
     ax.set_xticks(sorted({r["size"] for r in rows}))
     plain_numbers(ax.yaxis, 0 if field == "enodes" else None)
-    ax.grid(axis="y", color="#e0e0e0", linewidth=0.5)
     return kinds
 
 
@@ -142,14 +141,13 @@ def figure_trace(plt, rows):
         ax.set_xlabel("iteration")
         ax.set_ylabel("e-nodes")
         plain_numbers(ax.yaxis)
-        ax.grid(axis="y", color="#e0e0e0", linewidth=0.5)
-        ax.legend(frameon=False)
+        ax.legend(fontsize=7)
         fig.tight_layout()
         save(fig, f"cnf_trace_{name}")
 
 
 def figure_trace_all(plt, rows, name="random_80_1"):
-    """E-nodes per iteration of all systems, star at the first cnf"""
+    """E-nodes per iteration of all systems, x at the first cnf"""
     fig, ax = plt.subplots(figsize=(4.2, 2.8))
     kinds = set()
     for system in SYSTEM_ORDER:
@@ -160,9 +158,8 @@ def figure_trace_all(plt, rows, name="random_80_1"):
         trace = match[0]["trace_enodes"]
         first = match[0].get("first_cnf_iteration")
         if first is not None and first < len(trace):
-            ax.plot([first], [trace[first]], linestyle="none", marker="*", markersize=11, zorder=4,
-                    color=SYSTEM_STYLE[system][0])
-    ax.plot([], [], linestyle="none", marker="*", markersize=9, color="#444444", label="first cnf")
+            ax.plot([first], [trace[first]], linestyle="none", zorder=4, **FIRST_CNF)
+    ax.plot([], [], linestyle="none", label="first cnf", **FIRST_CNF)
     kinds = limit_line(ax, kinds)
     limit_legend(ax, kinds)
     ax.set_yscale("log")
@@ -170,9 +167,7 @@ def figure_trace_all(plt, rows, name="random_80_1"):
     ax.set_xlabel("iteration")
     ax.set_ylabel("e-nodes")
     ax.xaxis.get_major_locator().set_params(integer=True)
-    ax.grid(axis="y", color="#e0e0e0", linewidth=0.5)
-    # legend above the axes
-    ax.legend(frameon=False, ncol=3, fontsize=7, loc="lower center", bbox_to_anchor=(0.5, 1.0))
+    ax.legend(fontsize=7)
     fig.tight_layout()
     save(fig, f"cnf_trace_all_{name}")
 
@@ -190,7 +185,7 @@ def figure_scaling(plt, rows, family, xlabel, name, at_first_cnf=False):
         kinds = limit_line(ax, kinds, field)
         limit_legend(ax, kinds, " before a cnf" if at_first_cnf else "")
         ax.set_xlabel(xlabel)
-        ax.legend(frameon=False, fontsize=8)
+        ax.legend(fontsize=7)
         fig.tight_layout()
         save(fig, f"{name}_{suffix}")
 
@@ -232,7 +227,7 @@ def box_with_limits(plt, rows, value, ylabel, yscale, name, xticklabel, xlabel=N
                 box.set(facecolor=colour, edgecolor=colour, alpha=0.8)
             for key in ("whiskers", "caps", "medians"):
                 for line in parts[key]:
-                    line.set(color="#444444", linewidth=0.8)
+                    line.set(color="black", linewidth=0.8)
         kinds |= plot_limits(ax, xs, ys, run_kinds, colour, marker, markersize=6.5)
         ax.plot([], [], color=colour, linewidth=6, label=display_name(system))
     kinds = limit_line(ax, kinds, field)
@@ -244,9 +239,7 @@ def box_with_limits(plt, rows, value, ylabel, yscale, name, xticklabel, xlabel=N
     if field == "enodes":
         plain_numbers(ax.yaxis)
     ax.set_ylabel(ylabel)
-    ax.grid(axis="y", color="#e0e0e0", linewidth=0.5)
-    # legend above the axes
-    ax.legend(frameon=False, ncol=3, fontsize=8, loc="lower center", bbox_to_anchor=(0.5, 1.0))
+    ax.legend(fontsize=7)
     fig.tight_layout()
     save(fig, name)
 

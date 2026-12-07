@@ -18,6 +18,9 @@ from eval_common import LIMITS, PROGRAMS, REPS, RESULTS, ROOT, WARMUP, ResultFil
 
 EGG_RISE = ROOT.parent / "egg-rise"
 EGG_RISE_BIN = EGG_RISE / "target/release/egg-rise"
+# compile fix and the added inputs, applied to egg-rise at EGG_RISE_COMMIT
+EGG_RISE_PATCH = ROOT / "benches/egg-rise/egg-rise.patch"
+EGG_RISE_COMMIT = "ff30122"
 # egg-rise checks its 240 s only between iterations
 EGG_RISE_TIMEOUT = 300
 WITNESS_PROGRAMS = ROOT / "results/extraction_incompleteness"
@@ -156,8 +159,23 @@ def inputs(families, quick=False):
             yield "witness", name, None, egg_name, True
 
 
+def patch_egg_rise():
+    """Applies the patch unless it is already applied"""
+    def git(*arguments):
+        return subprocess.run(["git", *arguments], cwd=EGG_RISE, capture_output=True, text=True)
+
+    if not git("rev-parse", "HEAD").stdout.startswith(EGG_RISE_COMMIT):
+        print(f"warning: egg-rise is not at {EGG_RISE_COMMIT}, the patch may not apply")
+    if git("apply", "--reverse", "--check", str(EGG_RISE_PATCH)).returncode == 0:
+        return
+    if git("apply", "--check", str(EGG_RISE_PATCH)).returncode != 0:
+        sys.exit(f"{EGG_RISE_PATCH.name} does not apply, egg-rise must be a clean checkout of {EGG_RISE_COMMIT}")
+    git("apply", str(EGG_RISE_PATCH))
+
+
 def build():
     subprocess.run(["cargo", "build", "--release", "--bin", "eval"], cwd=ROOT, check=True)
+    patch_egg_rise()
     subprocess.run(["cargo", "build", "--release"], cwd=EGG_RISE, check=True)
 
 
