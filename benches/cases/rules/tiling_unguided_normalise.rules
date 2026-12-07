@@ -1,0 +1,11 @@
+# egg + rules in the tiling robustness runs: the five unguided rules (tiling_unguided.rules) and the
+# five normalisation rules of tiling_normalise.rules, in the sized encoding
+o-assoc: (O (O ?f ?g) ?h) <=> (O ?f (O ?g ?h))
+map-fission: (M ?n (O ?f ?g)) => (O (M ?n ?f) (M ?n ?g))
+transpose-maps: (M ?n1 (M ?n2 ?f)) => (O T (O (M ?n2 (M ?n1 ?f)) T))
+split-map: (M (Mul ?n1 ?n2) ?f) => (O J (O (M ?n1 (M ?n2 ?f)) (S ?n2)))
+o-assoc-right: (O (O ?f ?g) ?h) => (O ?f (O ?g ?h))
+transpose-pair: (O T (O T ?x)) => ?x
+map-identity: (M ?n Id) => Id
+identity-left: (O Id ?x) => ?x
+map-fusion: (O (M ?n ?f) (M ?n ?g)) => (M ?n (O ?f ?g))

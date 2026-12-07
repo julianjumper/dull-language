@@ -1,0 +1,13 @@
+system,size,inputs,saturated,limit,failed,first_cnf_found,first_cnf_iteration_median,first_cnf_time_median
+egg,10,1,1,0,0,1,4,0.000161248
+egg,20,1,0,1,0,1,5,0.000224955
+egg,40,1,0,0,1,0,,
+egg,80,1,0,0,1,0,,
+dull rec-demorgan,10,1,1,0,0,1,2,0.000513741
+dull rec-demorgan,20,1,0,0,1,1,3,0.005158183
+dull rec-demorgan,40,1,0,0,1,0,,
+dull rec-demorgan,80,1,0,0,1,0,,
+dull strategy,10,1,1,0,0,1,1,0.001068068
+dull strategy,20,1,0,1,0,1,1,0.001238816
+dull strategy,40,1,0,1,0,1,1,0.011300859
+dull strategy,80,1,0,1,0,1,1,0.146459756

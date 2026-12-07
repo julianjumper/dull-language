@@ -1,0 +1,15 @@
+// try strategy: if first strategy fails, apply identity function
+
+fn main(expr) {
+    match try_strategy(expr) {
+        Err() => expr,
+        Ok(x) => x
+    }
+}
+
+fn try_strategy(expr) {
+    match expr {
+        Add(x, 0) => Ok(x),
+        _ => Err(),
+    }
+}

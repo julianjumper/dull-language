@@ -1,0 +1,27 @@
+fn main(term) {
+    match term {
+        App(Lam(v, body), arg) => subst(extract_optimal!(body), v, extract_optimal!(arg)),
+        Map(Lam(x, App(f5, App(f4, App(f3, App(f2, App(f1, Var(x))))))), in) =>
+            Lam(x, Map(Lam(y, App(f5, App(f4, App(f3, Var(y))))), Map(Lam(z, App(f2, App(f1, Var(z)))), Var(x)))),
+        Map(Map(Lam(nbh, Dot(Join(weights2d), Join(Var(nbh))))), Map(Transpose, Slide(sz, sp, Map(Slide(sz2, sp2), input)))) =>
+            Map(Lam(row, Map(Lam(item, Dot(weightsH, Var(item))), Slide(sz, sp, Map(Lam(col, Dot(weightsV, Var(col))), Transpose(Var(row)))))), Slide(sz, sp, input)),
+
+        _ => term,
+    }
+}
+
+fn subst(tree, v, val) {
+    match tree {
+        Var(x) => match Pair(v, x) {
+            Pair(same, same) => val,
+            _ => Var(x),
+        },
+        Lam(y, body) => match Pair(v, y) {
+            Pair(same, same) => Lam(y, body),
+            _ => Lam(y, subst(body, v, val)),
+        },
+        App(e1, e2) => App(subst(e1, v, val), subst(e2, v, val)),
+        Map(f, arg) => Map(subst(f, v, val), subst(arg, v, val)),
+        _ => tree,
+    }
+}

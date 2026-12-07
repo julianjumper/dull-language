@@ -1,0 +1,39 @@
+system,group,part,lines
+elevate,strategy,tileNDList,8
+elevate,strategy,interchange,6
+elevate,strategy,shiftDimRec,7
+elevate,strategy,loopInterchange,2
+elevate,strategy,loopInterchangeAtLevel,3
+elevate,rules,splitJoin,1
+elevate,rules,`*f -> S >> **f >> J`,3
+elevate,rules,idAfter,1
+elevate,rules,createTransposePair,3
+elevate,rules,mapLastFission,9
+elevate,rules,mapMapFBeforeTranspose,1
+elevate,rules,`**f >> T -> T >> **f`,13
+elevate,traversal,fmap,2
+elevate,traversal,moveTowardsArgument,2
+elevate,normal forms,BENF,2
+elevate,normal forms,DFNF,10
+elevate,normal forms,RNF,2
+elevate,fission fix (new),mapLastFissionArrays,8
+elevate,fission fix (new),RNFKeepCore,1
+elevate,fission fix (copied),tileNDListKeepCore,8
+elevate,fission fix (copied),interchangeKeepCore,6
+elevate,fission fix (copied),shiftDimRecKeepCore,7
+elevate,fission fix (copied),loopInterchangeAtLevelKeepCore,3
+dull,program,main,5
+dull,program,tileND,6
+dull,program,fmap,7
+dull,program,split,5
+dull,program,interchange,5
+dull,program,coreOnly,3
+dull,program,transposes,6
+dull,program,fission,6
+dull,list helpers,head,5
+dull,list helpers,tail,5
+dull,list helpers,append,6
+dull,list helpers,reverse,6
+dull,program,chain,5
+dull,program,compose,6
+dull,cost,cost,6

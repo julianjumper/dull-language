@@ -1,0 +1,31 @@
+// a sequence strategy (; operator) runs one strategy and then another
+// In dull, its expressed with function composition: second(first(expr))
+
+fn main(expr) {
+    second(first(expr))
+}
+
+/// first strategy (preparing expressions for simplification)
+fn first(expr) {
+    match expr {
+        Mul(1, x) => Mul(x, 1), // 1 * x => x * 1
+        Mul(0, x) => Mul(x, 0), // 0 * x => 0 * x
+        Add(0, x) => Add(x, 0), // 0 + x => 0 + x
+        Add(Neg(x), y) => Add(y, Neg(x)), // -x + y => y + (-x)
+        Sub(x, y) => Add(x, Neg(y)), // x - y => x + (-y)
+        Neg(Neg(x)) => x, // Neg(Neg(x)) => x
+        Neg(0) => 0, // -0 => 0
+        _ => expr,
+    }
+}
+
+/// second strategy
+fn second(expr) {
+    match expr {
+        Mul(x, 1) => x,     // x * 1 => x
+        Mul(x, 0) => 0,     // x * 0 => 0
+        Add(x, 0) => x,     // x + 0 => x
+        Add(x, Neg(x)) => 0,// x + (-x) => 0
+        _ => expr,
+    }
+}

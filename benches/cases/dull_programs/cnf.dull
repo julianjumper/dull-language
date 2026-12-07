@@ -1,0 +1,65 @@
+// cnf as a strategy written with normal arms: every not, and and or term gets its cnf in one step.
+// same rule knowledge as rules/cnf.rules: double negation, de morgan, distribution, or-not, or-true, and-true.
+fn main(expr) {
+  match expr {
+    Not(a) => toCNF(toNNF(expr)),
+    And(a, b) => toCNF(toNNF(expr)),
+    Or(a, b) => toCNF(toNNF(expr)),
+  }
+}
+
+// pushes negations to the atoms
+fn toNNF(e) {
+  match e {
+    Not(Not(a)) => toNNF(a),
+    Not(And(a, b)) => Or(toNNF(Not(a)), toNNF(Not(b))),
+    Not(Or(a, b)) => And(toNNF(Not(a)), toNNF(Not(b))),
+    And(a, b) => And(toNNF(a), toNNF(b)),
+    Or(a, b) => Or(toNNF(a), toNNF(b)),
+    _ => e,
+  }
+}
+
+// e is in nnf
+fn toCNF(e) {
+  match e {
+    And(a, b) => and(toCNF(a), toCNF(b)),
+    Or(a, b) => dist(toCNF(a), toCNF(b)),
+    _ => e,
+  }
+}
+
+// a and b are in cnf. distributes over the conjunctions of a first, then over those of b,
+// so that every disjunction is distributed in exactly one order
+fn dist(a, b) {
+  match a {
+    And(x, y) => and(dist(x, b), dist(y, b)),
+    _ => distr(a, b),
+  }
+}
+
+// a is a clause
+fn distr(a, b) {
+  match b {
+    And(x, y) => and(distr(a, x), distr(a, y)),
+    _ => or(a, b),
+  }
+}
+
+fn and(a, b) {
+  match And(a, b) {
+    And(True, x) => x,
+    And(x, True) => x,
+    _ => And(a, b),
+  }
+}
+
+fn or(a, b) {
+  match Or(a, b) {
+    Or(True, x) => True,
+    Or(x, True) => True,
+    Or(x, Not(x)) => True,
+    Or(Not(x), x) => True,
+    _ => Or(a, b),
+  }
+}

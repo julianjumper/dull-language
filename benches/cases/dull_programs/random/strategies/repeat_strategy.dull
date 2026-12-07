@@ -1,0 +1,13 @@
+// repeat applies a strategy until it is no longer applicable
+// in dull, we can easily do it by recursively applying the strategy
+
+fn main(expr) {
+    repeat(expr)
+}
+
+fn repeat(expr) {
+    match expr {
+        Not(Not(a)) => repeat(a),
+        _ => expr,
+    }
+}

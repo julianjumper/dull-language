@@ -1,0 +1,43 @@
+fn main(x) {
+  toCNF(toNNF(x))
+}
+
+// push NOT inside
+fn toNNF(expr) {
+  match expr {
+    Not(Not(a)) => toNNF(a), // double-neg
+    Not(And(a, b)) => Or(toNNF(Not(a)), toNNF(Not(b))),         // demorgan-and
+    Not(Or(a, b)) => And(toNNF(Not(a)), toNNF(Not(b))),         // demorgan-or
+    And(a, b) => And(toNNF(a), toNNF(b)),   // traversal
+    Or(a, b) => Or(toNNF(a), toNNF(b)),
+    _ => expr,
+  }
+}
+
+// de morgan to fix and/or order
+fn toCNF(expr) {
+  match expr {
+    Or(a, Not(a)) => True,    // or-a-not
+    Or(Not(a), a) => True,    // or-not-a
+    And(True, a) => toCNF(a), // and-true
+    // Traversal
+    And(a, b) => And(toCNF(a), toCNF(b)),
+    Not(a) => Not(toCNF(a)),
+    // distribute-and-or
+    Or(a, b) => match Or(toCNF(a), toCNF(b)) {
+        Or(And(x, y), z) => And(toCNF(Or(x, z)), toCNF(Or(y, z))),
+        Or(x, And(y, z)) => And(toCNF(Or(x, y)), toCNF(Or(x, z))),
+        _ => Or(toCNF(a), toCNF(b)),
+    },
+    _ => expr,  // Fallback
+  }
+}
+
+fn cost(expr) {
+    match expr {
+        Exp => inf,
+        Mul => 1000,
+        Add => 1,
+        _ => 1,
+    }
+}

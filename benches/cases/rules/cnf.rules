@@ -1,0 +1,12 @@
+# egg baseline for cnf, the rules of benches/cases/cnf.rs plus or-true, which the dull programs also have
+double-neg: (Not (Not ?a)) => ?a
+or-not-a: (Or (Not ?a) ?a) => True
+or-a-not: (Or ?a (Not ?a)) => True
+or-true-left: (Or True ?a) => True
+or-true-right: (Or ?a True) => True
+and-true-left: (And True ?b) => ?b
+and-true-right: (And ?a True) => ?a
+demorgan-and: (Not (And ?a ?b)) => (Or (Not ?a) (Not ?b))
+demorgan-or: (Not (Or ?a ?b)) => (And (Not ?a) (Not ?b))
+distribute-or-and-right: (Or ?a (And ?b ?c)) => (And (Or ?a ?b) (Or ?a ?c))
+distribute-or-and-left: (Or (And ?b ?c) ?a) => (And (Or ?b ?a) (Or ?c ?a))

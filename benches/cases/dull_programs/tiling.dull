@@ -1,0 +1,103 @@
+// O(f, g) = f o g, J = join, T = transpose
+
+// (TileND (ListElem 2 (ListElem 2 Empty)) (Map (Map f)))
+// => (O J (O (Map (Map J)) (O (Map T) (O (Map (Map (Map (Map f)))) (O (Map T) (O (Map (Map (Split 2))) (Split 2)))))))
+
+fn main(expr) {
+    match expr {
+        // n = sizes, prog = program
+        TileND(n, prog) => chain(tileND(n, prog)),
+    }
+}
+
+fn tileND(n, prog) {
+    match n {
+        ListElem(k, Empty()) => split(head(n), coreOnly(prog)),
+        _ => interchange(n, split(head(n), fmap(tail(n), prog))),
+    }
+}
+
+fn fmap(n, prog) {
+    match prog {
+        Map(g) => match tileND(n, g) {
+            Tiled(post, core, pre) => Tiled(fission(post), Map(core), fission(pre)),
+        },
+    }
+}
+
+fn split(k, t) {
+    match t {
+        Tiled(post, Map(core), pre) => Tiled(ListElem(J, fission(post)), Map(Map(core)), append(fission(pre), ListElem(Split(k), Empty()))),
+    }
+}
+
+fn interchange(n, t) {
+    match t {
+        Tiled(post, core, pre) => Tiled(append(post, transposes(tail(n), T)), core, append(reverse(transposes(tail(n), T)), pre)),
+    }
+}
+
+fn coreOnly(prog) {
+    Tiled(Empty(), prog, Empty())
+}
+
+fn transposes(ks, x) {
+    match ks {
+        Empty() => Empty(),
+        ListElem(k, rest) => ListElem(Map(x), transposes(rest, Map(x))),
+    }
+}
+
+fn fission(stages) {
+    match stages {
+        Empty() => Empty(),
+        ListElem(s, rest) => ListElem(Map(s), fission(rest)),
+    }
+}
+
+fn head(n) {
+    match n {
+        ListElem(k, ks) => k,
+    }
+}
+
+fn tail(n) {
+    match n {
+        ListElem(k, ks) => ks,
+    }
+}
+
+fn append(xs, ys) {
+    match xs {
+        Empty() => ys,
+        ListElem(x, rest) => ListElem(x, append(rest, ys)),
+    }
+}
+
+fn reverse(xs) {
+    match xs {
+        Empty() => Empty(),
+        ListElem(x, rest) => append(reverse(rest), ListElem(x, Empty())),
+    }
+}
+
+fn chain(t) {
+    match t {
+        Tiled(post, core, pre) => compose(append(post, ListElem(core, pre))),
+    }
+}
+
+fn compose(stages) {
+    match stages {
+        ListElem(s, Empty()) => s,
+        ListElem(s, ListElem(t, rest)) => O(s, compose(ListElem(t, rest))),
+    }
+}
+
+fn cost(expr) {
+    match expr {
+        TileND => inf,
+        _ => 1,
+    }
+}
+//--input "(TileND (ListElem 32 (ListElem 32 Empty)) (Map (Map f)))" tiling.dull

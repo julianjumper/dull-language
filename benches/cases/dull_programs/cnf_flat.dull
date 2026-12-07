@@ -1,0 +1,16 @@
+// every arm is one egg rule of rules/cnf.rules: the right-hand side is a plain constructor
+fn main(expr) {
+  match expr {
+    Not(Not(a)) => a,
+    Or(a, Not(a)) => True,
+    Or(Not(a), a) => True,
+    Or(True, a) => True,
+    Or(a, True) => True,
+    And(True, a) => a,
+    And(a, True) => a,
+    Not(And(a, b)) => Or(Not(a), Not(b)),
+    Not(Or(a, b)) => And(Not(a), Not(b)),
+    Or(a, And(b, c)) => And(Or(a, b), Or(a, c)),
+    Or(And(b, c), a) => And(Or(b, a), Or(c, a)),
+  }
+}

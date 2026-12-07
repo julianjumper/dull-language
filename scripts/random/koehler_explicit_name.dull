@@ -1,0 +1,21 @@
+
+fn main(term) {
+    match term {
+        App(Lam(v, body), e) => Let(v, e, body),
+        Let(v, e, App(a, b)) => App(Let(v, e, a), Let(v, e, b)),
+        Let(v, e, Lam(y, body)) => match Pair(v, y) {
+            Pair(same, same) => Lam(y, body),
+            _ => Lam(y, Let(v, e, body)),
+        },
+        Let(v, e, Var(x)) => match Pair(v, x) {
+            Pair(same, same) => e,
+            _ => Var(x),
+        },
+        Map(Lam(x, App(f5, App(f4, App(f3, App(f2, App(f1, Var(x))))))), in) =>
+            Lam(x, Map(Lam(y, App(f5, App(f4, App(f3, Var(y))))), Map(Lam(z, App(f2, App(f1, Var(z)))), Var(x)))),
+        Map(Map(Lam(nbh, Dot(Join(weights2d), Join(Var(nbh))))), Map(Transpose, Slide(sz, sp, Map(Slide(sz2, sp2), input)))) =>
+            Map(Lam(row, Map(Lam(item, Dot(weightsH, Var(item))), Slide(sz, sp, Map(Lam(col, Dot(weightsV, Var(col))), Transpose(Var(row)))))), Slide(sz, sp, input)),
+
+        _ => term,
+    }
+}

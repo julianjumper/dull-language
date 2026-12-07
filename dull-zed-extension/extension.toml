@@ -1,0 +1,7 @@
+id = "dull"
+name = "Dull"
+version = "0.2.0"
+schema_version = 1
+authors = ["Julian Jumper"]
+description = "Syntax highlighting for the Dull language"
+repository = "https://github.com/julianjumper/dull-lang"

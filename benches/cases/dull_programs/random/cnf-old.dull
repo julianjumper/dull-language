@@ -1,0 +1,30 @@
+fn main(expr) {
+  match expr {
+    Not(Not(a)) => main(a), // double-neg
+    Or(a, Not(a)) => True,  // or-a-not
+    Or(Not(a), a) => True,  // or-not-a
+    Or(a, Or(Not(a), b)) => True,
+    Or(a, Or(b, Not(a))) => True,
+    Or(Not(a), Or(a, b)) => True,
+    Or(Not(a), Or(b, a)) => True,
+    Or(Or(a, b), Not(a)) => True,
+    Or(Or(a, b), Not(b)) => True,
+    Or(Or(Not(a), b), a) => True,
+    Or(Or(a, Not(b)), b) => True,
+    Or(True, a) => True,
+    Or(a, True) => True,
+    And(True, a) => main(a),      // and-true-left
+    And(a, True) => main(a),      // and-true-right
+    Or(a, a) => main(a),
+    Or(a, Or(a, b)) => main(Or(a, b)),
+    Or(a, Or(b, a)) => main(Or(a, b)),
+    Or(Or(a, b), a) => main(Or(a, b)),
+    Or(Or(b, a), a) => main(Or(a, b)),
+    And(a, a) => main(a),
+    Not(And(a, b)) => main(Or(main(Not(a)), main(Not(b)))),         // demorgan-and
+    Not(Or(a, b)) => main(And(main(Not(a)), main(Not(b)))),         // demorgan-or
+    Or(a, And(b, c)) => main(And(main(Or(a, b)), main(Or(a, c)))),  // distribute-or-and-right
+    Or(And(b, c), a) => main(And(main(Or(b, a)), main(Or(c, a)))),  // distribute-or-and-left
+    _ => expr,  // Fallback
+  }
+}

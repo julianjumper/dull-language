@@ -1,0 +1,14 @@
+fn main(expr) {
+   match matching(expr) {
+    5 => 10,
+    6 => 12,
+   }
+}
+
+fn matching(expr) {
+    match expr {
+        Sub(a, b) => 5,
+        Add(a, 0) => 6,
+        Sub(a, 0) => matching(a),
+    }
+}

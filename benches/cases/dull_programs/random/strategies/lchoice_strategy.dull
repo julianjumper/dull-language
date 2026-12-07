@@ -1,0 +1,31 @@
+// This is how we would write a left-choice strategy (if there was one)
+
+//fn main(expr) {
+//    match expr {
+//        Mul(x, y) => one(expr) <; main(Mul(y, x))
+//    }
+//}
+
+//fn one(expr) {
+//    match expr {
+//        Mul(x,1) => x
+//        _ => Error
+//    }
+//}
+
+fn main(expr) {
+    match expr {
+        Mul(x, y) => match lchoice(expr) {
+                        Error() => main(Mul(y, x)),
+                        _ => lchoice(expr)
+                    },
+        _ => expr
+    }
+}
+
+fn lchoice(expr) {
+    match expr {
+        Mul(x,1) => x,
+        _ => Error()
+    }
+}

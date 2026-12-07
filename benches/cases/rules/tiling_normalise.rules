@@ -1,0 +1,7 @@
+# normalisation rules for the tiling robustness variants (eval_tiling.py robust), unsized encoding.
+# the same rules are given to egg (tiling_normalise_sized.rules) and to elevate (benches/elevate/tilingEvaluation.scala)
+o-assoc-right: (O (O ?f ?g) ?h) => (O ?f (O ?g ?h))
+transpose-pair: (O T (O T ?x)) => ?x
+map-identity: (Map Id) => Id
+identity-left: (O Id ?x) => ?x
+map-fusion: (O (Map ?f) (Map ?g)) => (Map (O ?f ?g))

@@ -1,0 +1,69 @@
+fn main(term) {
+    match term {
+        App(Lam(body), arg) => do_substitution(extract_optimal!(body), Z, extract_optimal!(arg)),
+        _ => term,
+    }
+}
+
+fn do_substitution(term, k, val) {
+    match term {
+        Var(n) => do_substitution_var(n, k, k, val),
+        Lam(body) => Lam(do_substitution(body, S(k), val)),
+        App(e1, e2) => App(do_substitution(e1, k, val), do_substitution(e2, k, val)),
+        Map(f, arg) => Map(do_substitution(f, k, val), do_substitution(arg, k, val)),
+        _ => term,
+    }
+}
+
+fn do_substitution_var(n, k, ok, val) {
+    match compare(n, k) {
+        Eq => do_shift(val, Z, ok),
+        Lt => Var(n),
+        Gt => Var(decrement(n)),
+    }
+}
+
+fn compare(n, k) {
+    match n {
+        Z => match k {
+            Z => Eq,
+            S(k_pred) => Lt,
+        },
+        S(n_pred) => match k {
+            Z => Gt,
+            S(k_pred) => compare(n_pred, k_pred),
+        },
+    }
+}
+
+fn decrement(n) {
+    match n {
+        Z => Z,
+        S(n_pred) => n_pred,
+    }
+}
+
+fn do_shift(term, d, c) {
+    match term {
+        Var(n) => do_shift_var(n, d, c),
+        Lam(body) => Lam(do_shift(body, S(d), c)),
+        App(e1, e2) => App(do_shift(e1, d, c), do_shift(e2, d, c)),
+        Map(f, arg) => Map(do_shift(f, d, c), do_shift(arg, d, c)),
+        _ => term,
+    }
+}
+
+fn do_shift_var(n, d, c) {
+    match compare(n, d) {
+        Lt => Var(n),
+        Eq => Var(add_peano(n, c)),
+        Gt => Var(add_peano(n, c)),
+    }
+}
+
+fn add_peano(a, b) {
+    match a {
+        Z => b,
+        S(a_pred) => S(add_peano(a_pred, b)),
+    }
+}

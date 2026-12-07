@@ -1,0 +1,120 @@
+fn main(x) {
+    // x = (App (Lam (Var Z)) a)
+    reduce(x)
+}
+
+fn reduce(x) {
+    // x = (App (Lam (Var Z)) a)
+    match x {
+        // e1 = Lam (Var Z)
+        // e2 = a
+        // reduce(e1) => Lam(reduce(Var Z)) => Lam (Var Z)
+        // reduce_app(Lam (Var Z), a)
+        Map(Map(Lam(Dot(Join(weights2d), Join(Var(Z))))), Map(Transpose, Slide(sz, sp, Map(Slide(sz2, sp2), input)))) =>
+            Map(Lam(Map(Lam(Dot(weightsH, Var(Z))), Slide(sz, sp, Map(Lam(Dot(weightsV, Var(Z))), Transpose(Var(Z)))))), Slide(sz, sp, input)),
+        Dot(Join(weights2d), Join(nbh)) =>
+            Dot(weightsH, Map(Lam(Dot(weightsV, Var(Z))), Transpose(nbh))),
+        Map(Lam(App(f5, App(f4, App(f3, App(f2, App(f1, Var(Z))))))), in) =>
+            Lam(Map(Lam(App(f5, App(f4, App(f3, Var(Z))))), Map(Lam(App(f2, App(f1, Var(Z)))), Var(Z)))),
+        //
+        App(e1, e2) => reduce_app(reduce(e1), reduce(e2)),
+        Lam(body) => Lam(reduce(body)),
+        _ => x,
+    }
+}
+
+fn reduce_app(e1, e2) {
+    // App(Lam(Var Z), a)
+    // e1 = Lam (Var Z)
+    // e2 = a
+
+    // do_substitution((Var Z), Z, a) =>
+    // => reduce(do_substitution(Var Z), Z, a))
+    match e1 {
+        Lam(body) => reduce(do_substitution(body, Z, e2)),
+        _ => App(e1, e2),
+    }
+}
+
+/// recursive tree traversal for substitution
+fn do_substitution(term, k, val) {
+    // term = (Var Z),
+    // k = Z,
+    // val = a
+    // ==> do_substitution_var(Z, Z, Z, a)
+    match term {
+        Var(n) => do_substitution_var(n, k, k, val),
+        Lam(body) => Lam(do_substitution(body, S(k), val)),     // increment k when entering a lambda
+        App(e1, e2) => App(do_substitution(e1, k, val), do_substitution(e2, k, val)),
+        _ => term,
+    }
+}
+
+fn do_substitution_var(n, k, ok, val) {
+    // n = Z,
+    // k = Z,
+    // ok = Z,
+    // val = a
+    //
+    // do_shift(a, Z, Z)
+
+    // replacing/ adjusting variables
+    match compare(n, k) {
+        // found variable: replace with shifted value
+        Eq => do_shift(val, Z, ok),
+        // bound by inner lambda
+        Lt => Var(n),
+        // bound by outer lambda, we decrement because one layer was removed
+        Gt => Var(decrement(n)),
+    }
+}
+
+fn compare(n, k) {
+    // peano comparison
+    match n {
+        Z => match k {
+            Z => Eq,
+            S(k_pred) => Lt,
+        },
+        S(n_pred) => match k {
+            Z => Gt,
+            S(k_pred) => compare(n_pred, k_pred),
+        },
+    }
+}
+
+fn decrement(n) {
+    match n {
+        Z => Z,
+        S(n_pred) => n_pred,
+    }
+}
+
+fn do_shift(term, d, c) {
+    // term = a,
+    // d = Z,
+    // c = Z
+    // shift variables in a term to fit depth
+    match term {
+        Var(n) => do_shift_var(n, d, c),
+        Lam(body) => Lam(do_shift(body, S(d), c)),
+        App(e1, e2) => App(do_shift(e1, d, c), do_shift(e2, d, c)),
+        _ => term, // allow constants
+    }
+}
+
+fn do_shift_var(n, d, c) {
+    // shift variable n by c if >= threshold d
+    match compare(n, d) {
+        Lt => Var(n),
+        Eq => Var(add_peano(n, c)),
+        Gt => Var(add_peano(n, c)),
+    }
+}
+
+fn add_peano(a, b) {
+    match a {
+        Z => b,
+        S(a_pred) => S(add_peano(a_pred, b)),
+    }
+}

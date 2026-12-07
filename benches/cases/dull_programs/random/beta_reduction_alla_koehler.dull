@@ -1,0 +1,88 @@
+fn main(x) {
+    reduce(x)
+}
+
+fn reduce(x) {
+    match x {
+        App(e1, e2) => reduce_app(reduce(e1), reduce(e2)),
+        Lam(body) => Lam(reduce(body)),
+        _ => x,
+    }
+}
+
+fn reduce_app(e1, e2) {
+    match e1 {
+        // crucial difference, extract_optimal!() replaces the arg with the optimal expression of the args eclasses
+        Lam(body) => reduce(do_substitution(extract_optimal!(body), Z, extract_optimal!(e2))),
+        _ => App(e1, e2),
+    }
+}
+
+/// recursive tree traversal for substitution
+fn do_substitution(term, k, val) {
+    match term {
+        Var(n) => do_substitution_var(n, k, k, val),
+        Lam(body) => Lam(do_substitution(body, S(k), val)),     // increment k when entering a lambda
+        App(e1, e2) => App(do_substitution(e1, k, val), do_substitution(e2, k, val)),
+        _ => term,
+    }
+}
+
+fn do_substitution_var(n, k, ok, val) {
+    // replacing/ adjusting variables
+    match compare(n, k) {
+        // found variable: replace with shifted value
+        Eq => do_shift(val, Z, ok),
+        // bound by inner lambda
+        Lt => Var(n),
+        // bound by outer lambda, we decrement because one layer was removed
+        Gt => Var(decrement(n)),
+    }
+}
+
+fn compare(n, k) {
+    // peano comparison
+    match n {
+        Z => match k {
+            Z => Eq,
+            S(k_pred) => Lt,
+        },
+        S(n_pred) => match k {
+            Z => Gt,
+            S(k_pred) => compare(n_pred, k_pred),
+        },
+    }
+}
+
+fn decrement(n) {
+    match n {
+        Z => Z,
+        S(n_pred) => n_pred,
+    }
+}
+
+fn do_shift(term, d, c) {
+    // shift variables in a term to fit depth
+    match term {
+        Var(n) => do_shift_var(n, d, c),
+        Lam(body) => Lam(do_shift(body, S(d), c)),
+        App(e1, e2) => App(do_shift(e1, d, c), do_shift(e2, d, c)),
+        _ => term, // allow constants
+    }
+}
+
+fn do_shift_var(n, d, c) {
+    // shift variable n by c if >= threshold d
+    match compare(n, d) {
+        Lt => Var(n),
+        Eq => Var(add_peano(n, c)),
+        Gt => Var(add_peano(n, c)),
+    }
+}
+
+fn add_peano(a, b) {
+    match a {
+        Z => b,
+        S(a_pred) => S(add_peano(a_pred, b)),
+    }
+}

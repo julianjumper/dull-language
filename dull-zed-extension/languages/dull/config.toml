@@ -1,0 +1,4 @@
+name = "Dull"
+grammar = "rust"
+path_suffixes = ["dull"]
+line_comments = ["//"]

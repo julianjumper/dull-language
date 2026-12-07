@@ -1,0 +1,14 @@
+/target
+.DS_Store
+*.png
+/report/*
+benches/koehler_upstream_results
+.venv/
+scripts/__pycache__
+results/*
+!results/extraction_incompleteness/
+
+
+# keep:
+!report/book.toml
+!thesis_results/**/*.png

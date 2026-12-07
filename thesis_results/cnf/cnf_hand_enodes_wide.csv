@@ -1,0 +1,12 @@
+input,egg,dull flat,dull rec-demorgan,dull strategy
+cnf_simple,15,15,14,12
+cnf_simple_double_negation,3,3,3,3
+cnf_simple_demorgan,7,7,7,7
+cnf_simple_tautology,8,8,8,8
+cnf_simple_distribute,8,8,8,8
+cnf_medium_normalization,15,15,13,8
+cnf_medium_nested_demorgan,34,34,30,21
+cnf_medium_distribute_nested,21,21,21,14
+cnf_hard_deep_tree,96,96,88,44
+cnf_hard_3way_distribution,78,78,78,33
+cnf_hard_complex_4var,2630878*,4212207*,152,52

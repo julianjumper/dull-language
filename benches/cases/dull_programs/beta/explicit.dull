@@ -1,0 +1,207 @@
+// dull version of egg-rise explicit_substitution.
+//%n is Var(S^n(Z)).
+
+fn main(term) {
+    match term {
+        node => beta_rules(node),
+        node => substitution_rules(node),
+        node => map_rules(node),
+        node => scanline_rules(node),
+    }
+}
+
+fn beta_rules(term) {
+    match term {
+        App(Lam(body), argument) => Sig(Z, body, argument),
+        Lam(App(function, Var(Z))) => match contains(free_indices(function), Z) {
+            False => PhiDown(S(Z), function),
+        },
+    }
+}
+
+//directly from eggrise
+fn substitution_rules(term) {
+    match term {
+        Sig(target, Lam(body), substitute) => Lam(Sig(S(target), body, substitute)),
+        Sig(target, App(function, argument), substitute) =>
+            App(Sig(target, function, substitute), Sig(target, argument, substitute)),
+        Sig(target, Var(variable), substitute) => match compare(variable, target) {
+            Lt => Var(variable),
+            Eq => Phi(target, Z, substitute),
+            Gt => Var(predecessor(variable)),
+        },
+        Sig(target, constant, substitute) => match is_constant(constant) { True => constant },
+        Phi(shift, cutoff, Lam(body)) => Lam(Phi(shift, S(cutoff), body)),
+        Phi(shift, cutoff, App(function, argument)) =>
+            App(Phi(shift, cutoff, function), Phi(shift, cutoff, argument)),
+        Phi(shift, cutoff, Var(variable)) => match compare(variable, cutoff) {
+            Lt => Var(variable),
+            _ => Var(peano_add(variable, shift)),
+        },
+        Phi(shift, cutoff, constant) => match is_constant(constant) { True => constant },
+        PhiDown(cutoff, Lam(body)) => Lam(PhiDown(S(cutoff), body)),
+        PhiDown(cutoff, App(function, argument)) =>
+            App(PhiDown(cutoff, function), PhiDown(cutoff, argument)),
+        PhiDown(cutoff, Var(variable)) => match compare(variable, cutoff) {
+            Lt => Var(variable),
+            _ => Var(predecessor(variable)),
+        },
+        PhiDown(cutoff, constant) => match is_constant(constant) { True => constant },
+    }
+}
+
+fn map_rules(term) {
+    match term {
+        App(App(Map, outer_function), App(App(Map, inner_function), input)) =>
+            App(App(Map, Lam(App(Phi(S(Z), Z, outer_function), App(Phi(S(Z), Z, inner_function), Var(Z))))), input),
+        App(Map, Lam(App(function, inner_body))) => match contains(free_indices(function), Z) {
+            False => Lam(App(App(Map, function), App(App(Map, Lam(Phi(S(Z), S(Z), inner_body))), Var(Z)))),
+        },
+    }
+}
+
+fn scanline_rules(term) {
+    match term {
+        App(Transpose, App(Transpose, input)) => input,
+        App(Transpose, App(App(Map, App(App(Slide, size), step)), input)) =>
+            App(App(Map, Transpose), App(App(App(Slide, size), step), App(Transpose, input))),
+        App(App(Map, App(Map, function)), App(App(App(Slide, size), step), input)) =>
+            App(App(App(Slide, size), step), App(App(Map, function), input)),
+        App(App(App(Slide, size), step), App(App(Map, function), input)) =>
+            App(App(Map, App(Map, function)), App(App(App(Slide, size), step), input)),
+        App(App(App(Reduce, Add), 0), App(App(Map, Lam(App(App(Mul, App(Fst, Var(Z))), App(Snd, Var(Z))))), App(App(Zip, App(Join, Weights2d)), App(Join, neighbourhood)))) =>
+            App(App(App(Reduce, Add), 0), App(App(Map, Lam(App(App(Mul, App(Fst, Var(Z))), App(Snd, Var(Z))))), App(App(Zip, WeightsV), App(App(Map, Lam(App(App(App(Reduce, Add), 0), App(App(Map, Lam(App(App(Mul, App(Fst, Var(Z))), App(Snd, Var(Z))))), App(App(Zip, WeightsH), Var(Z)))))), neighbourhood)))),
+        App(App(App(Reduce, Add), 0), App(App(Map, Lam(App(App(Mul, App(Fst, Var(Z))), App(Snd, Var(Z))))), App(App(Zip, App(Join, Weights2d)), App(Join, neighbourhood)))) =>
+            App(App(App(Reduce, Add), 0), App(App(Map, Lam(App(App(Mul, App(Fst, Var(Z))), App(Snd, Var(Z))))), App(App(Zip, WeightsH), App(App(Map, Lam(App(App(App(Reduce, Add), 0), App(App(Map, Lam(App(App(Mul, App(Fst, Var(Z))), App(Snd, Var(Z))))), App(App(Zip, WeightsV), Var(Z)))))), App(Transpose, neighbourhood))))),
+    }
+}
+
+// everything that is not a lambda calculus or substitution node
+fn is_constant(term) {
+    match term {
+        Var(variable) => False,
+        Lam(body) => False,
+        App(function, argument) => False,
+        Sig(target, body, substitute) => False,
+        Phi(shift, cutoff, body) => False,
+        PhiDown(cutoff, body) => False,
+        _ => True,
+    }
+}
+
+// free indices of one representative as a sorted list, by the rules of the egg-rise free
+// analysis. the class is the only argument, so cycles are exact repeats.
+fn free_indices(term) {
+    match term {
+        Var(variable) => Cons(plain_number(variable), Nil),
+        Lam(body) => remove_index(free_indices(body), Z),
+        App(function, argument) => union(free_indices(function), free_indices(argument)),
+        Sig(target, body, substitute) => union(
+            remove_index(free_indices(body), plain_number(target)),
+            match contains(free_indices(body), plain_number(target)) {
+                True => shift_indices(free_indices(substitute), plain_number(target), Z),
+                False => Nil,
+            }
+        ),
+        Phi(shift, cutoff, body) => shift_indices(free_indices(body), plain_number(shift), plain_number(cutoff)),
+        PhiDown(cutoff, body) => shift_indices_down(free_indices(body), plain_number(cutoff)),
+        _ => Nil,
+    }
+}
+
+// drops removed and moves the indices above it down by one
+fn remove_index(indices, removed) {
+    match indices {
+        Nil => Nil,
+        Cons(head, rest) => match compare(head, removed) {
+            Lt => Cons(head, remove_index(rest, removed)),
+            Eq => remove_index(rest, removed),
+            Gt => Cons(predecessor(head), remove_index(rest, removed)),
+        },
+    }
+}
+
+fn shift_indices(indices, shift, cutoff) {
+    match indices {
+        Nil => Nil,
+        Cons(head, rest) => match compare(head, cutoff) {
+            Lt => Cons(head, shift_indices(rest, shift, cutoff)),
+            _ => Cons(plain_number(peano_add(head, shift)), shift_indices(rest, shift, cutoff)),
+        },
+    }
+}
+
+// cutoff - 1 and cutoff both become cutoff - 1, so union removes the duplicate
+fn shift_indices_down(indices, cutoff) {
+    match indices {
+        Nil => Nil,
+        Cons(head, rest) => match compare(head, cutoff) {
+            Lt => union(Cons(head, Nil), shift_indices_down(rest, cutoff)),
+            _ => union(Cons(predecessor(head), Nil), shift_indices_down(rest, cutoff)),
+        },
+    }
+}
+
+fn contains(indices, element) {
+    match indices {
+        Nil => False,
+        Cons(head, rest) => match compare(head, element) {
+            Lt => contains(rest, element),
+            Eq => True,
+            Gt => False,
+        },
+    }
+}
+
+fn union(left, right) {
+    match left {
+        Nil => right,
+        Cons(left_head, left_rest) => match right {
+            Nil => left,
+            Cons(right_head, right_rest) => match compare(left_head, right_head) {
+                Lt => Cons(left_head, union(left_rest, right)),
+                Eq => Cons(left_head, union(left_rest, right_rest)),
+                Gt => Cons(right_head, union(left, right_rest)),
+            },
+        },
+    }
+}
+
+// rebuilds a number as a plain term, so equal lists are recognised as the same result
+fn plain_number(number) {
+    match number {
+        Z => Z,
+        S(previous) => S(plain_number(previous)),
+    }
+}
+
+fn compare(left, right) {
+    match left {
+        Z => match right {
+            Z => Eq,
+            S(right_predecessor) => Lt,
+        },
+        S(left_predecessor) => match right {
+            Z => Gt,
+            S(right_predecessor) => compare(left_predecessor, right_predecessor),
+        },
+    }
+}
+
+fn predecessor(number) {
+    match number {
+        S(previous) => previous,
+    }
+}
+
+fn peano_add(left, right) {
+    match left {
+        Z => right,
+        S(left_predecessor) => S(peano_add(left_predecessor, right)),
+    }
+}
+
+// Sig(target, body, substitute) substitutes target, Phi(shift, cutoff, body) adds shift to
+// indices >= cutoff, PhiDown(cutoff, body) subtracts 1 from them (egg-rise phi -1).
+// scanline_rules arms in order: remove-transpose-pair, map-slide-before-transpose,
+// slide-before-map-map-f, slide-before-map, separate-dot-hv-simplified, separate-dot-vh-simplified.

@@ -1,0 +1,129 @@
+// Example from Guided Equality Saturation paper in Dull
+
+//egg rules:
+//"o-assoc1"; "(O (O ?f ?g) ?h)" => "(O ?f (O ?g ?h))"
+//"o-assoc2"; "(O ?f (O ?g ?h))" => "(O (O ?f ?g) ?h)"
+//"map-fission"; "(M ?n (O ?f ?g))" => "(O (M ?n ?f) (M ?n ?g))"
+//"transpose-maps"; "(M ?n1 (M ?n2 ?f))" => "(O T (O (M ?n2 (M ?n1 ?f)) T))"
+//"split-map"; "(M (Mul ?n1 ?n2) ?f)" => "(O J (O (M ?n1 (M ?n2 ?f)) (S ?n2)))"
+
+// symbol meaning dull
+// *	Integer multiplication	Mul
+// 32	Constant tile size	N32
+// m	Map	M
+// o	Function composition (
+// ∘
+// ∘)	O
+// s	Split	S
+// j	Join	J
+// T	Transpose	T
+
+fn main(expr) {
+    match expr {
+        M(Mul(n1, n2), M(Mul(m1, m2), M(Mul(k1, k2), f))) => guide_tile_3d(expr),
+        M(Mul(n1, n2), M(Mul(m1, m2), f)) => guide_split_2d(expr),
+        M(Mul(n1, n2), M(Mul(m1, m2), f)) => guide_tile_2d(expr),
+        M(Mul(n1, n2), f) => guide_tile_1d(expr),
+        _ => expr,
+    }
+}
+
+// -----------------------------------------------------------------------------
+// Recursive Loop-Nest Traversal and Decomposition Functions
+// -----------------------------------------------------------------------------
+
+// Recursively walks down an arbitrary-depth loop nest and splits each multiplied bound
+fn split_all_maps(expr) {
+    match expr {
+        M(Mul(n, b), inner) => M(n, M(b, split_all_maps(inner))),
+        _ => expr,
+    }
+}
+
+// Recursively extracts outer tile iteration variables M(n, ...) to arbitrary depth
+fn extract_outers(expr, body) {
+    match expr {
+        M(Mul(n, b), inner) => M(n, extract_outers(inner, body)),
+        _ => body,
+    }
+}
+
+// Recursively extracts inner tile iteration bounds M(b, ...) wrapping computation f
+fn extract_inners(expr) {
+    match expr {
+        M(Mul(n, b), inner) => M(b, extract_inners(inner)),
+        _ => expr,
+    }
+}
+
+// Generalized arbitrary-depth loop tiling core:
+// Reorders dimensions so that all outer tile loops [n1, ..., nk] enclose
+// all inner element loops [b1, ..., bk] wrapping f.
+fn tile_core(expr) {
+    extract_outers(expr, extract_inners(expr))
+}
+
+// Recursively generates outer join wrappers for arbitrary-depth tiling
+fn outer_joins(expr) {
+    match expr {
+        M(Mul(n1, b1), M(Mul(n2, b2), inner)) => M(Mul(n1, b1), outer_joins(M(Mul(n2, b2), inner))),
+        M(Mul(n, b), f) => J(),
+        _ => expr,
+    }
+}
+
+// Recursively generates the transposition nest (M n1 (M n2 ... T)) for loop interchange
+fn trans_nest(expr) {
+    match expr {
+        M(Mul(n1, b1), M(Mul(n2, b2), inner)) => M(n1, trans_nest(M(Mul(n2, b2), inner))),
+        M(Mul(n, b), f) => T(),
+        _ => expr,
+    }
+}
+
+// -----------------------------------------------------------------------------
+// Guided Sketch Tactic Assemblers
+// -----------------------------------------------------------------------------
+
+// 1D Tiling: wraps tile_core with J and S
+fn guide_tile_1d(expr) {
+    match expr {
+        M(Mul(n1, n2), f) => O(J(), O(tile_core(expr), S(n2))),
+        _ => expr,
+    }
+}
+
+// 2D Split (Sketch 1): uses recursive split_all_maps
+fn guide_split_2d(expr) {
+    match expr {
+        M(Mul(n1, n2), M(Mul(m1, m2), f)) =>
+            O(O(O(M(Mul(n1, n2), J()), J()), O(split_all_maps(expr), M(n1, M(n2, S(m2))))), S(n2)),
+        _ => expr,
+    }
+}
+
+// 2D Reorder / Interchange (Sketch 2): uses recursive tile_core, trans_nest, and outer_joins
+fn guide_tile_2d(expr) {
+    match expr {
+        M(Mul(n1, n2), M(Mul(m1, m2), f)) =>
+            O(O(O(O(outer_joins(expr), J()), trans_nest(expr)), O(tile_core(expr), trans_nest(expr))), splits_2d(n1, n2, m2)),
+        _ => expr,
+    }
+}
+
+fn splits_2d(n1, n2, m2) {
+    O(M(n1, M(n2, S(m2))), S(n2))
+}
+
+// 3D Tiling (Final Tiled Goal): fully composed using recursive building blocks
+fn guide_tile_3d(expr) {
+    match expr {
+        M(Mul(n1, n2), M(Mul(m1, m2), M(Mul(k1, k2), f))) =>
+            O(O(O(O(O(outer_joins(expr), J()), trans_nest(expr)), O(tile_core(expr), trans_nest(expr))), splits_3d(n1, m1, n2, m2, k2)), S(n2)),
+        _ => expr,
+    }
+}
+
+fn splits_3d(n1, m1, n2, m2, k2) {
+    O(M(n1, M(m1, M(n2, M(m2, S(k2))))), S(m2))
+}

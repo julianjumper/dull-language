@@ -1,0 +1,3 @@
+[submodule "benches/elevate/shine"]
+	path = benches/elevate/shine
+	url = https://github.com/rise-lang/shine.git

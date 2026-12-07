@@ -1,0 +1,5 @@
+# unguided rules of koehler et al. (guided eqsat, bench_tiling.rs), same as benches/cases/guided_eqsat.rs
+o-assoc: (O (O ?f ?g) ?h) <=> (O ?f (O ?g ?h))
+map-fission: (M ?n (O ?f ?g)) => (O (M ?n ?f) (M ?n ?g))
+transpose-maps: (M ?n1 (M ?n2 ?f)) => (O T (O (M ?n2 (M ?n1 ?f)) T))
+split-map: (M (Mul ?n1 ?n2) ?f) => (O J (O (M ?n1 (M ?n2 ?f)) (S ?n2)))

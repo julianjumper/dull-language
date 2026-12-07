@@ -1,0 +1,104 @@
+// beta and eta like extraction but substitution and shifting recursive over e-classes so they run every representative
+// visited holds the classes on the current path
+//the index argument changes on every step so the cycle check of the interpreter would not catch a cycle
+
+fn main(term) {
+    match term {
+        App(Lam(body), argument) => beta_reduce(body, argument),
+        Lam(App(function, Var(Z))) => eta_shift(function, S(Z), Nil),
+    }
+}
+
+fn beta_reduce(body, argument) {
+    shift_down(replace(body, Z, shift_up(argument, Z, Nil), Nil), Z, Nil)
+}
+
+fn replace(term, index, substitute, visited) {
+    match fresh(term, visited) {
+        True => match term {
+            Var(variable) => match compare(variable, index) {
+                Eq => substitute,
+                _ => Var(variable),
+            },
+            Lam(body) => Lam(replace(body, S(index), shift_up(substitute, Z, Nil), Cons(term, visited))),
+            App(function, argument) =>
+                App(replace(function, index, substitute, Cons(term, visited)), replace(argument, index, substitute, Cons(term, visited))),
+            _ => term,
+        },
+    }
+}
+
+fn shift_up(term, cutoff, visited) {
+    match fresh(term, visited) {
+        True => match term {
+            Var(variable) => match compare(variable, cutoff) {
+                Lt => Var(variable),
+                _ => Var(S(variable)),
+            },
+            Lam(body) => Lam(shift_up(body, S(cutoff), Cons(term, visited))),
+            App(function, argument) =>
+                App(shift_up(function, cutoff, Cons(term, visited)), shift_up(argument, cutoff, Cons(term, visited))),
+            _ => term,
+        },
+    }
+}
+
+fn shift_down(term, cutoff, visited) {
+    match fresh(term, visited) {
+        True => match term {
+            Var(variable) => match compare(variable, cutoff) {
+                Lt => Var(variable),
+                _ => Var(predecessor(variable)),
+            },
+            Lam(body) => Lam(shift_down(body, S(cutoff), Cons(term, visited))),
+            App(function, argument) =>
+                App(shift_down(function, cutoff, Cons(term, visited)), shift_down(argument, cutoff, Cons(term, visited))),
+            _ => term,
+        },
+    }
+}
+
+fn eta_shift(term, cutoff, visited) {
+    match fresh(term, visited) {
+        True => match term {
+            Var(variable) => match compare(S(variable), cutoff) {
+                Lt => Var(variable),
+                Gt => Var(predecessor(variable)),
+            },
+            Lam(body) => Lam(eta_shift(body, S(cutoff), Cons(term, visited))),
+            App(function, argument) =>
+                App(eta_shift(function, cutoff, Cons(term, visited)), eta_shift(argument, cutoff, Cons(term, visited))),
+            _ => term,
+        },
+    }
+}
+
+// true if term is in none of the visited classes. Pair(same, same) only matches equal classes.
+fn fresh(term, visited) {
+    match visited {
+        Nil => True,
+        Cons(head, rest) => match Pair(term, head) {
+            Pair(same, same) => False,
+            _ => fresh(term, rest),
+        },
+    }
+}
+
+fn compare(left, right) {
+    match left {
+        Z => match right {
+            Z => Eq,
+            S(right_predecessor) => Lt,
+        },
+        S(left_predecessor) => match right {
+            Z => Gt,
+            S(right_predecessor) => compare(left_predecessor, right_predecessor),
+        },
+    }
+}
+
+fn predecessor(number) {
+    match number {
+        S(previous) => previous,
+    }
+}

@@ -1,0 +1,43 @@
+fn main(expr) {
+    toCNF(toNNF(expr))
+}
+
+fn toNNF(expr) {
+  match expr {
+    Not(Not(a)) => toNNF(a), // double-neg
+    Not(And(a, b)) =>
+        toNNF(Or(toNNF(Not(a)), toNNF(Not(b)))),  // demorgan-and
+    Not(Or(a, b)) =>
+        toNNF(And(toNNF(Not(a)), toNNF(Not(b)))), // demorgan-or
+    // Traversal:
+    And(a, b) => And(toNNF(a), toNNF(b)),
+    Or(a, b) => Or(toNNF(a), toNNF(b)),
+    _ => expr, // Fallback
+  }
+}
+
+fn toCNF(expr) {
+  match expr {
+    Or(a, Not(a)) => True,    // or-a-not
+    Or(Not(a), a) => True,    // or-not-a
+    And(True, a) => toCNF(a), // and-true
+    // Traversal
+    And(a, b) => And(toCNF(a), toCNF(b)),
+    Not(a) => Not(toCNF(a)),
+    // distribute-and-or
+    Or(a, b) => match Or(toCNF(a), toCNF(b)) {
+        Or(And(x, y), z) => And(toCNF(Or(x, z)), toCNF(Or(y, z))),
+        Or(x, And(y, z)) => And(toCNF(Or(x, y)), toCNF(Or(x, z))),
+        _ => Or(toCNF(a), toCNF(b)),
+    },
+    _ => expr, // Fallback
+  }
+}
+
+fn cost(expr) {
+    match expr {
+        Or => inf,
+        // cargo run -- --input "(Not (Or a b))" ./benches/cases/dull_programs/random/cnf-cost.dull
+        _ => 1,
+    }
+}

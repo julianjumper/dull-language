@@ -1,0 +1,17 @@
+// like cnf_flat.dull, but negations are pushed to the atoms in one step
+fn main(expr) {
+  match expr {
+    Not(Not(a)) => main(a),
+    Or(a, Not(a)) => True,
+    Or(Not(a), a) => True,
+    Or(True, a) => True,
+    Or(a, True) => True,
+    And(True, a) => a,
+    And(a, True) => a,
+    Not(And(a, b)) => Or(main(Not(a)), main(Not(b))),
+    Not(Or(a, b)) => And(main(Not(a)), main(Not(b))),
+    Or(a, And(b, c)) => And(Or(a, b), Or(a, c)),
+    Or(And(b, c), a) => And(Or(b, a), Or(c, a)),
+    _ => expr,
+  }
+}

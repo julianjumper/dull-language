@@ -1,0 +1,86 @@
+fn main(term) {
+    thomas_or_beta(term)
+}
+
+fn thomas_or_beta(term) {
+    // thomas extra rules (Rise domain & algorithmic rules)
+    match term {
+        //Map(Map(Lam(Dot(Join(weights2d), Join(Var(Z))))), Map(Transpose, Slide(sz, sp, Map(Slide(sz2, sp2), input)))) =>
+        //    Map(Lam(Map(Lam(Dot(weightsH, Var(Z))), Slide(sz, sp, Map(Lam(Dot(weightsV, Var(Z))), Transpose(Var(Z)))))), Slide(sz, sp, input)),
+        //Dot(Join(weights2d), Join(nbh)) =>
+        //    Dot(weightsH, Map(Lam(Dot(weightsV, Var(Z))), Transpose(nbh))),
+        //Map(Lam(App(f5, App(f4, App(f3, App(f2, App(f1, Var(Z))))))), in) =>
+        //    Lam(Map(Lam(App(f5, App(f4, App(f3, Var(Z))))), Map(Lam(App(f2, App(f1, Var(Z)))), Var(Z)))),
+            //Lam(Map(Lam(App(f5, App(f4, App(f3, Var(Z))))), Map(Lam(App(f2, App(f1, Var(Z)))), Var(Z)))),
+        // Atomic movement & pair reductions
+        App(Transpose, App(Transpose, x)) => x,
+        Slide(sz, sp, Map(f, y)) => Map(Map(f), Slide(sz, sp, y)),
+        Map(Map(f), Slide(sz, sp, y)) => Slide(sz, sp, Map(f, y)),
+        App(Transpose, Map(Slide(sz, sp), y)) => Map(Transpose, Slide(sz, sp, App(Transpose, y))),
+        App(Map(f), App(Map(g), xs)) => Map(Lam(App(f, App(g, Var(Z)))), xs),
+        Map(Lam(App(f, gx)), xs) => App(Map(f), Map(Lam(gx), xs)),
+
+        _ => beta_or_shift(term),
+    }
+}
+
+fn beta_or_shift(term) {
+    // beta reduction explicit
+    match term {
+        App(Lam(body), arg) => Sub(body, Z, arg),
+        Sub(App(a, b), k, val) => App(Sub(a, k, val), Sub(b, k, val)),
+        Sub(Lam(body), k, val) => Lam(Sub(body, S(k), val)),
+        Sub(Var(n), k, val) => SubVar(n, k, k, val),
+        Sub(Inc, k, val) => Inc,
+        Sub(Map(f, arg), k, val) => Map(Sub(f, k, val), Sub(arg, k, val)),
+
+        SubVar(n, k, ok, val) => MatchCompare(Compare(n, k), n, ok, val),
+        MatchCompare(Eq, n, ok, val) => Shift(val, Z, ok),
+        MatchCompare(Lt, n, ok, val) => Var(n),
+        MatchCompare(Gt, n, ok, val) => Var(Dec(n)),
+
+        Compare(Z, Z) => Eq,
+        Compare(Z, S(k)) => Lt,
+        Compare(S(n), Z) => Gt,
+        Compare(S(n), S(k)) => Compare(n, k),
+
+        Dec(Z) => Z,
+        Dec(S(n)) => n,
+
+        _ => shift(term),
+    }
+}
+
+fn shift(term) {
+    // shift step by step (egraph)
+    match term {
+        Shift(val, d, Z) => val,
+        Shift(App(a, b), d, S(c)) => App(Shift(a, d, S(c)), Shift(b, d, S(c))),
+        Shift(Lam(body), d, S(c)) => Lam(Shift(body, S(d), S(c))),
+        Shift(Var(n), d, S(c)) => ShiftVar(n, d, S(c)),
+        Shift(Inc, d, S(c)) => Inc,
+        Shift(Map(f, arg), d, S(c)) => Map(Shift(f, d, S(c)), Shift(arg, d, S(c))),
+
+        // eta-reduction with explicit downward shift (phi -1 1 ?f)
+        Lam(App(f, Var(Z))) => ShiftDown(f, S(Z)),
+        ShiftDown(App(a, b), d) => App(ShiftDown(a, d), ShiftDown(b, d)),
+        ShiftDown(Lam(body), d) => Lam(ShiftDown(body, S(d))),
+        ShiftDown(Var(n), d) => ShiftDownVar(n, d),
+        ShiftDown(Inc, d) => Inc,
+        ShiftDown(Map(f, arg), d) => Map(ShiftDown(f, d), ShiftDown(arg, d)),
+        ShiftDownVar(n, d) => ShiftDownVarMatch(Compare(n, d), n),
+        ShiftDownVarMatch(Lt, n) => Var(n),
+        ShiftDownVarMatch(Eq, n) => Var(Dec(n)),
+        ShiftDownVarMatch(Gt, n) => Var(Dec(n)),
+
+        ShiftVar(n, d, c) => ShiftVarMatch(Compare(n, d), n, c),
+        ShiftVarMatch(Lt, n, c) => Var(n),
+        ShiftVarMatch(Eq, n, c) => Var(Add(n, c)),
+        ShiftVarMatch(Gt, n, c) => Var(Add(n, c)),
+
+        Add(Z, b) => b,
+        Add(S(a), b) => S(Add(a, b)),
+
+        _ => term,
+    }
+}

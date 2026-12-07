@@ -1,0 +1,138 @@
+// dull version of egg-rise extraction_substitutio
+// %n is Var(S^n(Z)).
+
+fn main(term) {
+    match term {
+        node => beta_rules(node),
+        node => map_rules(node),
+        node => scanline_rules(node),
+    }
+}
+
+fn beta_rules(term) {
+    match term {
+        App(Lam(body), argument) => beta_reduce(extract_optimal!(body), extract_optimal!(argument)),
+        Lam(App(function, Var(Z))) => match free_in(extract_optimal!(function), Z) {
+            False => shift_down(extract_optimal!(function), S(Z)),
+        },
+    }
+}
+
+// map rules from egg-rise
+fn map_rules(term) {
+    match term {
+        App(App(Map, outer_function), App(App(Map, inner_function), input)) =>
+            App(App(Map, Lam(App(shift_up(extract_optimal!(outer_function), Z),
+                                 App(shift_up(extract_optimal!(inner_function), Z), Var(Z))))), input),
+        App(Map, Lam(App(function, inner_body))) => match free_in(extract_optimal!(function), Z) {
+            False => Lam(App(App(Map, function),
+                             App(App(Map, Lam(shift_up(extract_optimal!(inner_body), S(Z)))), Var(Z)))),
+        },
+    }
+}
+
+// from egg-rise
+fn scanline_rules(term) {
+    match term {
+        App(Transpose, App(Transpose, input)) => input,
+        App(Transpose, App(App(Map, App(App(Slide, size), step)), input)) =>
+            App(App(Map, Transpose), App(App(App(Slide, size), step), App(Transpose, input))),
+        App(App(Map, App(Map, function)), App(App(App(Slide, size), step), input)) =>
+            App(App(App(Slide, size), step), App(App(Map, function), input)),
+        App(App(App(Slide, size), step), App(App(Map, function), input)) =>
+            App(App(Map, App(Map, function)), App(App(App(Slide, size), step), input)),
+        App(App(App(Reduce, Add), 0), App(App(Map, Lam(App(App(Mul, App(Fst, Var(Z))), App(Snd, Var(Z))))), App(App(Zip, App(Join, Weights2d)), App(Join, neighbourhood)))) =>
+            App(App(App(Reduce, Add), 0), App(App(Map, Lam(App(App(Mul, App(Fst, Var(Z))), App(Snd, Var(Z))))), App(App(Zip, WeightsV), App(App(Map, Lam(App(App(App(Reduce, Add), 0), App(App(Map, Lam(App(App(Mul, App(Fst, Var(Z))), App(Snd, Var(Z))))), App(App(Zip, WeightsH), Var(Z)))))), neighbourhood)))),
+        App(App(App(Reduce, Add), 0), App(App(Map, Lam(App(App(Mul, App(Fst, Var(Z))), App(Snd, Var(Z))))), App(App(Zip, App(Join, Weights2d)), App(Join, neighbourhood)))) =>
+            App(App(App(Reduce, Add), 0), App(App(Map, Lam(App(App(Mul, App(Fst, Var(Z))), App(Snd, Var(Z))))), App(App(Zip, WeightsH), App(App(Map, Lam(App(App(App(Reduce, Add), 0), App(App(Map, Lam(App(App(Mul, App(Fst, Var(Z))), App(Snd, Var(Z))))), App(App(Zip, WeightsV), Var(Z)))))), App(Transpose, neighbourhood))))),
+    }
+}
+
+// z and s cost nothing, so an index costs one node as in egg-rise
+fn cost(operator) {
+    match operator {
+        Z => 0,
+        S => 0,
+        _ => 1,
+    }
+}
+
+// shift the argument up, replace index 0, shift the result down
+fn beta_reduce(body, argument) {
+    shift_down(replace(body, Z, shift_up(argument, Z)), Z)
+}
+
+fn replace(term, index, substitute) {
+    match term {
+        Var(variable) => match compare(variable, index) {
+            Eq => substitute,
+            _ => Var(variable),
+        },
+        Lam(body) => Lam(replace(body, S(index), shift_up(substitute, Z))),
+        App(function, argument) => App(replace(function, index, substitute), replace(argument, index, substitute)),
+        _ => term,
+    }
+}
+
+fn shift_up(term, cutoff) {
+    match term {
+        Var(variable) => match compare(variable, cutoff) {
+            Lt => Var(variable),
+            _ => Var(S(variable)),
+        },
+        Lam(body) => Lam(shift_up(body, S(cutoff))),
+        App(function, argument) => App(shift_up(function, cutoff), shift_up(argument, cutoff)),
+        _ => term,
+    }
+}
+
+fn shift_down(term, cutoff) {
+    match term {
+        Var(variable) => match compare(variable, cutoff) {
+            Lt => Var(variable),
+            _ => Var(predecessor(variable)),
+        },
+        Lam(body) => Lam(shift_down(body, S(cutoff))),
+        App(function, argument) => App(shift_down(function, cutoff), shift_down(argument, cutoff)),
+        _ => term,
+    }
+}
+
+fn free_in(term, index) {
+    match term {
+        Var(variable) => match compare(variable, index) {
+            Eq => True,
+            _ => False,
+        },
+        Lam(body) => free_in(body, S(index)),
+        App(function, argument) => match free_in(function, index) {
+            True => True,
+            False => free_in(argument, index),
+        },
+        _ => False,
+    }
+}
+
+fn compare(left, right) {
+    match left {
+        Z => match right {
+            Z => Eq,
+            S(right_predecessor) => Lt,
+        },
+        S(left_predecessor) => match right {
+            Z => Gt,
+            S(right_predecessor) => compare(left_predecessor, right_predecessor),
+        },
+    }
+}
+
+fn predecessor(number) {
+    match number {
+        S(previous) => previous,
+    }
+}
+
+//beta, eta and the map rules substitute or shift the smallest term of a class, like egg-rise's BetaExtractApplier
+// and Shifted, so no substitution node enters the e-graph
+// scanline_rules arms in order: remove-transpose-pair, map-slide-before-transpose,
+// slide-before-map-map-f, slide-before-map, separate-dot-hv-simplified, separate-dot-vh-simplified.

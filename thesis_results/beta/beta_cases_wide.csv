@@ -1,0 +1,10 @@
+input,egg-rise explicit status,egg-rise explicit enodes,egg-rise explicit iterations,egg-rise explicit time,egg-rise extraction status,egg-rise extraction enodes,egg-rise extraction iterations,egg-rise extraction time,dull explicit status,dull explicit enodes,dull explicit iterations,dull explicit time,dull extraction status,dull extraction enodes,dull extraction iterations,dull extraction time,dull recursive status,dull recursive enodes,dull recursive iterations,dull recursive time
+identity,found,7,4,2.9582e-05,found,4,2,5.2919999999999995e-06,found,7,4,0.000240371,found,5,2,6.3124e-05,found,5,2,4.0333e-05
+duplicate_arg,found,10,5,3.1624e-05,found,6,2,5.9990000000000005e-06,found,10,5,0.000554908,found,7,2,9.6956e-05,found,7,2,0.00011229
+church_two_identity,found,33,8,0.000109708,found,11,3,1.5292e-05,found,33,8,0.002423336,found,13,4,0.001005983,found,13,4,0.005621907000000001
+skk_combinator,ProcessTimeout,,,,found,22,5,4.8543000000000006e-05,found,78,13,0.010076606,found,25,5,0.002788362,found,28,5,0.051730971
+simple_eta,found,14,3,2.4750000000000002e-05,found,6,2,7.1660000000000005e-06,found,13,3,0.00024770399999999996,found,7,2,0.000109872,found,7,2,0.000110624
+lambda_under,found,11,4,2.7916000000000002e-05,found,8,2,1.1959e-05,found,11,4,0.000382034,found,9,2,0.000106957,found,9,2,4.4333e-05
+compose_many,found,52984,19,0.06216466699999999,found,174,6,0.0006995840000000001,found,48552,19,0.506025422,found,155,6,0.033823769,TimeLimit,,,
+map_fission_fusion,found,24561,14,0.137198041,found,656,11,0.003552999,found,23406,14,1.466595443,found,883,11,0.30686459400000005,n/a,,,
+base_to_scanline,ProcessTimeout,,,,found,4891,11,0.05528450100000001,TimeLimit,,,,found,5162,11,3.0066892550000004,n/a,,,

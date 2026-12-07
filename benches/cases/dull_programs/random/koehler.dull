@@ -1,0 +1,158 @@
+fn main(x) {
+    reduce(x)
+}
+
+fn reduce(x) {
+    match x {
+        // --- 1. 2D Binomial separation into 1D horizontal & vertical stencils ---
+        // Full 2D stencil separation (base to scanline)
+        Map(Map(Lam(Dot(Join(weights2d), Join(Var(Z))))), Map(Transpose, Slide(sz, sp, Map(Slide(sz2, sp2), input)))) =>
+            Map(Lam(Map(Lam(Dot(weightsH, Var(Z))), Slide(sz, sp, Map(Lam(Dot(weightsV, Var(Z))), Transpose(Var(Z)))))), Slide(sz, sp, reduce(input))),
+
+        // Separated dot form
+        Map(Map(Lam(Dot(weightsH, Map(Lam(Dot(weightsV, Var(Z))), Transpose(Var(Z)))))), Map(Transpose, Slide(sz, sp, Map(Slide(sz2, sp2), input)))) =>
+            Map(Lam(Map(Lam(Dot(weightsH, Var(Z))), Slide(sz, sp, Map(Lam(Dot(weightsV, Var(Z))), Transpose(Var(Z)))))), Slide(sz, sp, reduce(input))),
+
+        // Dot product separation
+        Dot(Join(weights2d), Join(nbh)) =>
+            Dot(weightsH, Map(Lam(Dot(weightsV, Var(Z))), Transpose(reduce(nbh)))),
+
+        // --- 2. Map fission for N-function composition (N=2..8) ---
+        Map(Lam(App(f2, App(f1, Var(Z)))), in) =>
+            Lam(Map(Lam(App(f2, Var(Z))), Map(Lam(App(f1, Var(Z))), Var(Z)))),
+        Lam(Map(Lam(App(f2, App(f1, Var(Z)))), Var(Z))) =>
+            Lam(Map(Lam(App(f2, Var(Z))), Map(Lam(App(f1, Var(Z))), Var(Z)))),
+
+        Map(Lam(App(f3, App(f2, App(f1, Var(Z))))), in) =>
+            Lam(Map(Lam(App(f3, App(f2, Var(Z)))), Map(Lam(App(f1, Var(Z))), Var(Z)))),
+        Lam(Map(Lam(App(f3, App(f2, App(f1, Var(Z))))), Var(Z))) =>
+            Lam(Map(Lam(App(f3, App(f2, Var(Z)))), Map(Lam(App(f1, Var(Z))), Var(Z)))),
+
+        Map(Lam(App(f4, App(f3, App(f2, App(f1, Var(Z)))))), in) =>
+            Lam(Map(Lam(App(f4, App(f3, Var(Z)))), Map(Lam(App(f2, App(f1, Var(Z)))), Var(Z)))),
+        Lam(Map(Lam(App(f4, App(f3, App(f2, App(f1, Var(Z)))))), Var(Z))) =>
+            Lam(Map(Lam(App(f4, App(f3, Var(Z)))), Map(Lam(App(f2, App(f1, Var(Z)))), Var(Z)))),
+
+        Map(Lam(App(f5, App(f4, App(f3, App(f2, App(f1, Var(Z))))))), in) =>
+            Lam(Map(Lam(App(f5, App(f4, App(f3, Var(Z))))), Map(Lam(App(f2, App(f1, Var(Z)))), Var(Z)))),
+        Lam(Map(Lam(App(f5, App(f4, App(f3, App(f2, App(f1, Var(Z))))))), Var(Z))) =>
+            Lam(Map(Lam(App(f5, App(f4, App(f3, Var(Z))))), Map(Lam(App(f2, App(f1, Var(Z)))), Var(Z)))),
+
+        Map(Lam(App(f6, App(f5, App(f4, App(f3, App(f2, App(f1, Var(Z)))))))), in) =>
+            Lam(Map(Lam(App(f6, App(f5, App(f4, Var(Z))))), Map(Lam(App(f3, App(f2, App(f1, Var(Z))))), Var(Z)))),
+        Lam(Map(Lam(App(f6, App(f5, App(f4, App(f3, App(f2, App(f1, Var(Z)))))))), Var(Z))) =>
+            Lam(Map(Lam(App(f6, App(f5, App(f4, Var(Z))))), Map(Lam(App(f3, App(f2, App(f1, Var(Z))))), Var(Z)))),
+
+        Map(Lam(App(f7, App(f6, App(f5, App(f4, App(f3, App(f2, App(f1, Var(Z))))))))), in) =>
+            Lam(Map(Lam(App(f7, App(f6, App(f5, App(f4, Var(Z)))))), Map(Lam(App(f3, App(f2, App(f1, Var(Z))))), Var(Z)))),
+        Lam(Map(Lam(App(f7, App(f6, App(f5, App(f4, App(f3, App(f2, App(f1, Var(Z))))))))), Var(Z))) =>
+            Lam(Map(Lam(App(f7, App(f6, App(f5, App(f4, Var(Z)))))), Map(Lam(App(f3, App(f2, App(f1, Var(Z))))), Var(Z)))),
+
+        Map(Lam(App(f8, App(f7, App(f6, App(f5, App(f4, App(f3, App(f2, App(f1, Var(Z)))))))))), in) =>
+            Lam(Map(Lam(App(f8, App(f7, App(f6, App(f5, Var(Z)))))), Map(Lam(App(f4, App(f3, App(f2, App(f1, Var(Z)))))), Var(Z)))),
+        Lam(Map(Lam(App(f8, App(f7, App(f6, App(f5, App(f4, App(f3, App(f2, App(f1, Var(Z)))))))))), Var(Z))) =>
+            Lam(Map(Lam(App(f8, App(f7, App(f6, App(f5, Var(Z)))))), Map(Lam(App(f4, App(f3, App(f2, App(f1, Var(Z)))))), Var(Z)))),
+
+        Map(Lam(App(f9, App(f8, App(f7, App(f6, App(f5, App(f4, App(f3, App(f2, App(f1, Var(Z))))))))))), in) =>
+            Lam(Map(Lam(App(f9, App(f8, App(f7, App(f6, App(f5, Var(Z))))))), Map(Lam(App(f4, App(f3, App(f2, App(f1, Var(Z)))))), Var(Z)))),
+        Lam(Map(Lam(App(f9, App(f8, App(f7, App(f6, App(f5, App(f4, App(f3, App(f2, App(f1, Var(Z))))))))))), Var(Z))) =>
+            Lam(Map(Lam(App(f9, App(f8, App(f7, App(f6, App(f5, Var(Z))))))), Map(Lam(App(f4, App(f3, App(f2, App(f1, Var(Z)))))), Var(Z)))),
+
+        Map(Lam(App(f10, App(f9, App(f8, App(f7, App(f6, App(f5, App(f4, App(f3, App(f2, App(f1, Var(Z)))))))))))), in) =>
+            Lam(Map(Lam(App(f10, App(f9, App(f8, App(f7, App(f6, Var(Z))))))), Map(Lam(App(f5, App(f4, App(f3, App(f2, App(f1, Var(Z))))))), Var(Z)))),
+        Lam(Map(Lam(App(f10, App(f9, App(f8, App(f7, App(f6, App(f5, App(f4, App(f3, App(f2, App(f1, Var(Z)))))))))))), Var(Z))) =>
+            Lam(Map(Lam(App(f10, App(f9, App(f8, App(f7, App(f6, Var(Z))))))), Map(Lam(App(f5, App(f4, App(f3, App(f2, App(f1, Var(Z))))))), Var(Z)))),
+
+        Map(Lam(App(f11, App(f10, App(f9, App(f8, App(f7, App(f6, App(f5, App(f4, App(f3, App(f2, App(f1, Var(Z))))))))))))), in) =>
+            Lam(Map(Lam(App(f11, App(f10, App(f9, App(f8, App(f7, App(f6, Var(Z)))))))), Map(Lam(App(f5, App(f4, App(f3, App(f2, App(f1, Var(Z))))))), Var(Z)))),
+        Lam(Map(Lam(App(f11, App(f10, App(f9, App(f8, App(f7, App(f6, App(f5, App(f4, App(f3, App(f2, App(f1, Var(Z))))))))))))), Var(Z))) =>
+            Lam(Map(Lam(App(f11, App(f10, App(f9, App(f8, App(f7, App(f6, Var(Z)))))))), Map(Lam(App(f5, App(f4, App(f3, App(f2, App(f1, Var(Z))))))), Var(Z)))),
+
+        Map(Lam(App(f12, App(f11, App(f10, App(f9, App(f8, App(f7, App(f6, App(f5, App(f4, App(f3, App(f2, App(f1, Var(Z)))))))))))))), in) =>
+            Lam(Map(Lam(App(f12, App(f11, App(f10, App(f9, App(f8, App(f7, Var(Z)))))))), Map(Lam(App(f6, App(f5, App(f4, App(f3, App(f2, App(f1, Var(Z)))))))), Var(Z)))),
+        Lam(Map(Lam(App(f12, App(f11, App(f10, App(f9, App(f8, App(f7, App(f6, App(f5, App(f4, App(f3, App(f2, App(f1, Var(Z)))))))))))))), Var(Z))) =>
+            Lam(Map(Lam(App(f12, App(f11, App(f10, App(f9, App(f8, App(f7, Var(Z)))))))), Map(Lam(App(f6, App(f5, App(f4, App(f3, App(f2, App(f1, Var(Z)))))))), Var(Z)))),
+
+        // General map recursion
+        Map(f, in) => Map(reduce(f), reduce(in)),
+
+        // --- 3. Beta-reduction with extract_optimal! ---
+        App(e1, e2) => reduce_app(reduce(e1), reduce(e2)),
+        Lam(body) => Lam(reduce(body)),
+
+        // Fallback
+        _ => x,
+    }
+}
+
+fn reduce_app(e1, e2) {
+    match e1 {
+        // extract_optimal!() replaces arguments with the optimal expression from their e-classes
+        Lam(body) => reduce(do_substitution(extract_optimal!(body), Z, extract_optimal!(e2))),
+        _ => App(e1, e2),
+    }
+}
+
+/// Recursive tree traversal for de Bruijn substitution
+fn do_substitution(term, k, val) {
+    match term {
+        Var(n) => do_substitution_var(n, k, k, val),
+        Lam(body) => Lam(do_substitution(body, S(k), val)),
+        App(e1, e2) => App(do_substitution(e1, k, val), do_substitution(e2, k, val)),
+        Map(f, arg) => Map(do_substitution(f, k, val), do_substitution(arg, k, val)),
+        _ => term,
+    }
+}
+
+fn do_substitution_var(n, k, ok, val) {
+    match compare(n, k) {
+        Eq => do_shift(val, Z, ok),
+        Lt => Var(n),
+        Gt => Var(decrement(n)),
+    }
+}
+
+fn compare(n, k) {
+    match n {
+        Z => match k {
+            Z => Eq,
+            S(k_pred) => Lt,
+        },
+        S(n_pred) => match k {
+            Z => Gt,
+            S(k_pred) => compare(n_pred, k_pred),
+        },
+    }
+}
+
+fn decrement(n) {
+    match n {
+        Z => Z,
+        S(n_pred) => n_pred,
+    }
+}
+
+fn do_shift(term, d, c) {
+    match term {
+        Var(n) => do_shift_var(n, d, c),
+        Lam(body) => Lam(do_shift(body, S(d), c)),
+        App(e1, e2) => App(do_shift(e1, d, c), do_shift(e2, d, c)),
+        Map(f, arg) => Map(do_shift(f, d, c), do_shift(arg, d, c)),
+        _ => term,
+    }
+}
+
+fn do_shift_var(n, d, c) {
+    match compare(n, d) {
+        Lt => Var(n),
+        Eq => Var(add_peano(n, c)),
+        Gt => Var(add_peano(n, c)),
+    }
+}
+
+fn add_peano(a, b) {
+    match a {
+        Z => b,
+        S(a_pred) => S(add_peano(a_pred, b)),
+    }
+}
